@@ -11,7 +11,7 @@ from ntgcalls import ConnectionNotFound, TelegramServerError
 from pyrogram import Client
 from pyrogram.types import InlineKeyboardMarkup
 from pytgcalls import PyTgCalls, exceptions, types
-from pytgcalls.types import MediaStream, AudioQuality, VideoQuality, GroupCallConfig
+from pytgcalls.types import MediaStream, AudioQuality, VideoQuality
 from pytgcalls.pytgcalls_session import PyTgCallsSession
 import config
 from SHUKLAMUSIC import LOGGER, YouTube, app
@@ -89,15 +89,15 @@ class Call(PyTgCalls):
 
     def _build_stream(self, source: str, video: bool, ffmpeg: str | None = None) -> MediaStream:
         return MediaStream(
-            media_path=source,
-            audio_parameters=AudioQuality.HIGH,
-            video_parameters=VideoQuality.HD_720p,
+            source,
+            AudioQuality.HIGH,
+            VideoQuality.HD_720p,
             video_flags=MediaStream.Flags.AUTO_DETECT if video else MediaStream.Flags.IGNORE,
             ffmpeg_parameters=ffmpeg,
         )
 
     async def _play_on_assistant(self, client: PyTgCalls, chat_id: int, stream: MediaStream):
-        await client.play(chat_id, stream, config=GroupCallConfig(auto_start=False))
+        await client.play(chat_id, stream)
 
     async def pause_stream(self, chat_id: int):
         assistant = await group_assistant(self, chat_id)
