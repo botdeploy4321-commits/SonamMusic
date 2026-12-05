@@ -11,6 +11,7 @@ from ntgcalls import ConnectionNotFound, TelegramServerError
 from pyrogram import Client
 from pyrogram.types import InlineKeyboardMarkup
 from pytgcalls import PyTgCalls, exceptions, types
+from pytgcalls.types import MediaStream, AudioQuality, VideoQuality, GroupCallConfig
 from pytgcalls.pytgcalls_session import PyTgCallsSession
 import config
 from SHUKLAMUSIC import LOGGER, YouTube, app
@@ -86,44 +87,17 @@ class Call(PyTgCalls):
         )
         self.five = PyTgCalls(self.userbot5)
 
-    def _build_stream(
-        self,
-        source: str,
-        video: bool,
-        ffmpeg: str | None = None,
-    ) -> types.MediaStream:
-        return types.MediaStream(
+    def _build_stream(self, source: str, video: bool, ffmpeg: str | None = None) -> MediaStream:
+        return MediaStream(
             media_path=source,
-            audio_parameters=types.AudioQuality.HIGH,
-            video_parameters=types.VideoQuality.HD_720p,
-            video_flags=(
-                types.MediaStream.Flags.AUTO_DETECT
-                if video
-                else types.MediaStream.Flags.IGNORE
-            ),
+            audio_parameters=AudioQuality.HIGH,
+            video_parameters=VideoQuality.HD_720p,
+            video_flags=MediaStream.Flags.AUTO_DETECT if video else MediaStream.Flags.IGNORE,
             ffmpeg_parameters=ffmpeg,
         )
 
-    async def _play_on_assistant(
-        self,
-        client: PyTgCalls,
-        chat_id: int,
-        stream: types.MediaStream,
-    ):
-        try:
-            await client.play(
-                chat_id=chat_id,
-                stream=stream,
-                config=types.GroupCallConfig(auto_start=False),
-            )
-        except exceptions.NoActiveGroupCall:
-            raise
-        except exceptions.NoAudioSourceFound:
-            raise
-        except (ConnectionNotFound, TelegramServerError):
-            raise
-        except Exception:
-            raise
+    async def _play_on_assistant(self, client: PyTgCalls, chat_id: int, stream: MediaStream):
+        await client.play(chat_id, stream, config=GroupCallConfig(auto_start=False))
 
     async def pause_stream(self, chat_id: int):
         assistant = await group_assistant(self, chat_id)
@@ -232,13 +206,7 @@ class Call(PyTgCalls):
         except Exception:
             pass
 
-    async def skip_stream(
-        self,
-        chat_id: int,
-        link: str,
-        video: Union[bool, str] = None,
-        image: Union[bool, str] = None,
-    ):
+    async def skip_stream(self, chat_id: int, link: str, video: Union[bool, str] = None, image: Union[bool, str] = None):
         assistant = await group_assistant(self, chat_id)
         stream = self._build_stream(link, video=bool(video))
         await self._play_on_assistant(assistant, chat_id, stream)
@@ -247,11 +215,7 @@ class Call(PyTgCalls):
         assistant = await group_assistant(self, chat_id)
         ffmpeg = f"-ss {to_seek} -to {duration}"
         video_mode = mode == "video"
-        stream = self._build_stream(
-            file_path,
-            video=video_mode,
-            ffmpeg=ffmpeg,
-        )
+        stream = self._build_stream(file_path, video=video_mode, ffmpeg=ffmpeg)
         await self._play_on_assistant(assistant, chat_id, stream)
 
     async def stream_call(self, link):
@@ -264,14 +228,7 @@ class Call(PyTgCalls):
         except Exception:
             pass
 
-    async def join_call(
-        self,
-        chat_id: int,
-        original_chat_id: int,
-        link,
-        video: Union[bool, str] = None,
-        image: Union[bool, str] = None,
-    ):
+    async def join_call(self, chat_id: int, original_chat_id: int, link, video: Union[bool, str] = None, image: Union[bool, str] = None):
         assistant = await group_assistant(self, chat_id)
         language = await get_lang(chat_id)
         _ = get_string(language)
@@ -292,7 +249,11 @@ class Call(PyTgCalls):
             await add_active_video_chat(chat_id)
         if await is_autoend():
             counter[chat_id] = {}
-            users = len(await assistant.get_participants(chat_id))
+            try:
+                participants = await assistant.get_participants(chat_id)
+                users = len(list(participants))
+            except Exception:
+                users = 0
             if users == 1:
                 autoend[chat_id] = datetime.now() + timedelta(minutes=1)
 
@@ -335,18 +296,12 @@ class Call(PyTgCalls):
         if "live_" in queued:
             n, link = await YouTube.video(videoid, True)
             if n == 0:
-                return await app.send_message(
-                    original_chat_id,
-                    text=_["call_6"],
-                )
+                return await app.send_message(original_chat_id, text=_["call_6"])
             stream = self._build_stream(link, video=video)
             try:
                 await self._play_on_assistant(client, chat_id, stream)
             except Exception:
-                return await app.send_message(
-                    original_chat_id,
-                    text=_["call_6"],
-                )
+                return await app.send_message(original_chat_id, text=_["call_6"])
             img = await gen_thumb(videoid)
             button = stream_markup(_, chat_id)
             run = await app.send_photo(
@@ -354,9 +309,7 @@ class Call(PyTgCalls):
                 photo=img,
                 caption=_["stream_1"].format(
                     f"https://t.me/{app.username}?start=info_{videoid}",
-                    title[:23],
-                    check[0]["dur"],
-                    user,
+                    title[:23], check[0]["dur"], user,
                 ),
                 reply_markup=InlineKeyboardMarkup(button),
             )
@@ -365,24 +318,14 @@ class Call(PyTgCalls):
         elif "vid_" in queued:
             mystic = await app.send_message(original_chat_id, _["call_7"])
             try:
-                file_path, direct = await YouTube.download(
-                    videoid,
-                    mystic,
-                    videoid=True,
-                    video=video,
-                )
+                file_path, direct = await YouTube.download(videoid, mystic, videoid=True, video=video)
             except Exception:
-                return await mystic.edit_text(
-                    _["call_6"], disable_web_page_preview=True
-                )
+                return await mystic.edit_text(_["call_6"], disable_web_page_preview=True)
             stream = self._build_stream(file_path, video=video)
             try:
                 await self._play_on_assistant(client, chat_id, stream)
             except Exception:
-                return await app.send_message(
-                    original_chat_id,
-                    text=_["call_6"],
-                )
+                return await app.send_message(original_chat_id, text=_["call_6"])
             img = await gen_thumb(videoid)
             button = stream_markup(_, chat_id)
             await mystic.delete()
@@ -391,24 +334,18 @@ class Call(PyTgCalls):
                 photo=img,
                 caption=_["stream_1"].format(
                     f"https://t.me/{app.username}?start=info_{videoid}",
-                    title[:23],
-                    check[0]["dur"],
-                    user,
+                    title[:23], check[0]["dur"], user,
                 ),
                 reply_markup=InlineKeyboardMarkup(button),
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
-
         elif "index_" in queued:
             stream = self._build_stream(videoid, video=video)
             try:
                 await self._play_on_assistant(client, chat_id, stream)
             except Exception:
-                return await app.send_message(
-                    original_chat_id,
-                    text=_["call_6"],
-                )
+                return await app.send_message(original_chat_id, text=_["call_6"])
             button = stream_markup(_, chat_id)
             run = await app.send_photo(
                 chat_id=original_chat_id,
@@ -423,22 +360,13 @@ class Call(PyTgCalls):
             try:
                 await self._play_on_assistant(client, chat_id, stream)
             except Exception:
-                return await app.send_message(
-                    original_chat_id,
-                    text=_["call_6"],
-                )
+                return await app.send_message(original_chat_id, text=_["call_6"])
             if videoid == "telegram":
                 button = stream_markup(_, chat_id)
                 run = await app.send_photo(
                     chat_id=original_chat_id,
-                    photo=(
-                        config.TELEGRAM_AUDIO_URL
-                        if str(streamtype) == "audio"
-                        else config.TELEGRAM_VIDEO_URL
-                    ),
-                    caption=_["stream_1"].format(
-                        config.SUPPORT_GROUP, title[:23], check[0]["dur"], user
-                    ),
+                    photo=(config.TELEGRAM_AUDIO_URL if str(streamtype) == "audio" else config.TELEGRAM_VIDEO_URL),
+                    caption=_["stream_1"].format(config.SUPPORT_GROUP, title[:23], check[0]["dur"], user),
                     reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
@@ -448,9 +376,7 @@ class Call(PyTgCalls):
                 run = await app.send_photo(
                     chat_id=original_chat_id,
                     photo=config.SOUNCLOUD_IMG_URL,
-                    caption=_["stream_1"].format(
-                        config.SUPPORT_GROUP, title[:23], check[0]["dur"], user
-                    ),
+                    caption=_["stream_1"].format(config.SUPPORT_GROUP, title[:23], check[0]["dur"], user),
                     reply_markup=InlineKeyboardMarkup(button),
                 )
                 db[chat_id][0]["mystic"] = run
@@ -463,9 +389,7 @@ class Call(PyTgCalls):
                     photo=img,
                     caption=_["stream_1"].format(
                         f"https://t.me/{app.username}?start=info_{videoid}",
-                        title[:23],
-                        check[0]["dur"],
-                        user,
+                        title[:23], check[0]["dur"], user,
                     ),
                     reply_markup=InlineKeyboardMarkup(button),
                 )
