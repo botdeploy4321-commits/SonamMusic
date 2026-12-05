@@ -26,18 +26,18 @@ API_HASH = getenv("API_HASH")
 BOT_TOKEN = getenv("BOT_TOKEN")
 
 # Bot and owner info
-OWNER_USERNAME = getenv("OWNER_USERNAME", "your_aadiii")
-BOT_USERNAME = getenv("BOT_USERNAME", "your_aadiii")
-BOT_NAME = getenv("BOT_NAME", "SAPNA")
-ASSUSERNAME = getenv("ASSUSERNAME", "KHWAAISH_HOON")
+OWNER_USERNAME = getenv("OWNER_USERNAME", "OfficialCrazyBoy07")
+BOT_USERNAME = getenv("BOT_USERNAME", "SonamxMusic_bot")
+BOT_NAME = getenv("BOT_NAME", "˹ 𝐒ᴏɴᴀᴍ ꭙ 𝐌ᴜꜱɪᴄ ♪˼")
+ASSUSERNAME = getenv("ASSUSERNAME", "sonamXassistant")
 
 # MongoDB
 MONGO_DB_URI = getenv("MONGO_DB_URI", None)
 
 # Limits and IDs
 DURATION_LIMIT_MIN = int(getenv("DURATION_LIMIT", 17000))
-LOGGER_ID = int(getenv("LOGGER_ID", -1004293212612))
-OWNER_ID = int(getenv("OWNER_ID", 7619471041))
+LOGGER_ID = int(getenv("LOGGER_ID", -1005728539890))
+OWNER_ID = int(getenv("OWNER_ID", 7790607144))
 
 # Heroku
 HEROKU_APP_NAME = getenv("HEROKU_APP_NAME")
@@ -50,8 +50,8 @@ UPSTREAM_BRANCH = getenv("UPSTREAM_BRANCH", "main")
 GIT_TOKEN = getenv("GIT_TOKEN", None)
 
 # Support
-SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL", "https://t.me/yourr_adiii")
-SUPPORT_CHAT = getenv("SUPPORT_CHAT", "https://t.me/my_selfcutie")
+SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL", "https://t.me/astral_giveaway_45")
+SUPPORT_CHAT = getenv("SUPPORT_CHAT", "https://t.me/+-j8FiVjAUXExMmM1")
 
 # Assistant settings
 AUTO_LEAVING_ASSISTANT = getenv("AUTO_LEAVING_ASSISTANT", "True")
