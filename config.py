@@ -29,7 +29,7 @@ BOT_TOKEN = getenv("BOT_TOKEN")
 OWNER_USERNAME = getenv("OWNER_USERNAME", "OfficialCrazyBoy07")
 BOT_USERNAME = getenv("BOT_USERNAME", "SonamxMusic_bot")
 BOT_NAME = getenv("BOT_NAME", "˹ 𝐒ᴏɴᴀᴍ ꭙ 𝐌ᴜꜱɪᴄ ♪˼")
-ASSUSERNAME = getenv("ASSUSERNAME", "sonamXassistant")
+ASSUSERNAME = getenv("ASSUSERNAME", "KIYOTAKA_2603")
 
 # MongoDB
 MONGO_DB_URI = getenv("MONGO_DB_URI", None)
